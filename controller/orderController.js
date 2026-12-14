@@ -86,46 +86,6 @@ export const createManualOrder = async (req, res) => {
       console.error("sendEmail error:", err.message);
     });
 
-        // Owner notification (non-blocking)
-    if (process.env.ORDER_NOTIFY_EMAIL) {
-      const esc = (v) =>
-        String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-      const itemsHtml = safeItems
-        .map(
-          (it) =>
-            `<li>${esc(it.name)}${it.variant ? ` (${esc(it.variant)})` : ""}${it.variantColor ? `, ${esc(it.variantColor)}` : ""} x ${it.quantity} = ${it.total}${
-              it.engravingFirstName || it.engravingLastName
-                ? `<br/>Engraving: ${esc(it.engravingFirstName)} ${esc(it.engravingLastName)}`
-                : ""
-            }</li>`
-        )
-        .join("");
-
-      sendEmail({
-        to: process.env.ORDER_NOTIFY_EMAIL,
-        subject: `New order #${order._id}`,
-        html: `
-          <h2>New order received</h2>
-          <p><strong>Order ID:</strong> ${order._id}</p>
-          <p><strong>Name:</strong> ${esc(name)}<br/>
-          <strong>Phone:</strong> ${esc(phone)}<br/>
-          <strong>Email:</strong> ${esc(email)}<br/>
-          <strong>Address:</strong> ${esc(address)}, ${esc(city)}, ${esc(state)}</p>
-          <p><strong>Payment:</strong> ${esc(order.paymentMethod)} (${esc(order.paymentStatus)})<br/>
-          <strong>Transaction ref:</strong> ${esc(transactionRef)}<br/>
-          <strong>Sender last 4:</strong> ${esc(senderLast4)}</p>
-          <ul>${itemsHtml}</ul>
-          <p><strong>Subtotal:</strong> ${subtotal}<br/>
-          <strong>Shipping:</strong> ${shipping}<br/>
-          <strong>Total:</strong> ${total}</p>
-          <p><strong>Note:</strong> ${esc(note)}</p>
-        `,
-      }).catch((err) => {
-        console.error("owner sendEmail error:", err.message);
-      });
-    }
-
     // ✅ Send response immediately so frontend doesn’t timeout!
     return res.status(201).json({
       success: true,
